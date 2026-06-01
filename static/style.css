@@ -1,0 +1,57 @@
+/* static/style.css */
+
+/* Variables y transiciones suaves */
+:root {
+    --transition-speed: 0.3s;
+}
+
+body {
+    transition: background-color var(--transition-speed), color var(--transition-speed);
+}
+
+/* Efectos Hover para las tarjetas */
+.hover-card {
+    transition: transform var(--transition-speed), box-shadow var(--transition-speed);
+}
+.hover-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 .5rem 1rem rgba(0,0,0,.15)!important;
+}
+
+/* Estilos Generales de la Matriz */
+.type-badge { 
+    width: 85px; 
+    font-weight: 600; 
+    letter-spacing: 0.5px; 
+    text-transform: uppercase; 
+}
+
+/* --- TEMA CLARO --- */
+[data-bs-theme="light"] .cell-weak { background-color: rgba(220, 53, 69, 0.15); color: #b02a37; font-weight: 700; }
+[data-bs-theme="light"] .cell-resist { background-color: rgba(25, 135, 84, 0.15); color: #146c43; font-weight: 700; }
+[data-bs-theme="light"] .cell-immune { background-color: #e9ecef; color: #495057; font-weight: 700; }
+
+/* --- TEMA OSCURO --- */
+[data-bs-theme="dark"] .cell-weak { background-color: rgba(220, 53, 69, 0.25); color: #ea868f; font-weight: 700; }
+[data-bs-theme="dark"] .cell-resist { background-color: rgba(25, 135, 84, 0.25); color: #75b798; font-weight: 700; }
+[data-bs-theme="dark"] .cell-immune { background-color: #343a40; color: #ced4da; font-weight: 700; }
+
+/* --- COLORES OFICIALES DE LOS TIPOS POKÉMON --- */
+.type-normal   { background-color: #A8A77A; color: white; text-shadow: 1px 1px 1px rgba(0,0,0,0.5); }
+.type-fire     { background-color: #EE8130; color: white; text-shadow: 1px 1px 1px rgba(0,0,0,0.5); }
+.type-water    { background-color: #6390F0; color: white; text-shadow: 1px 1px 1px rgba(0,0,0,0.5); }
+.type-electric { background-color: #F7D02C; color: #333; }
+.type-grass    { background-color: #7AC74C; color: #333; }
+.type-ice      { background-color: #96D9D6; color: #333; }
+.type-fighting { background-color: #C22E28; color: white; text-shadow: 1px 1px 1px rgba(0,0,0,0.5); }
+.type-poison   { background-color: #A33EA1; color: white; text-shadow: 1px 1px 1px rgba(0,0,0,0.5); }
+.type-ground   { background-color: #E2BF65; color: #333; }
+.type-flying   { background-color: #A98FF3; color: #333; }
+.type-psychic  { background-color: #F95587; color: white; text-shadow: 1px 1px 1px rgba(0,0,0,0.5); }
+.type-bug      { background-color: #A6B91A; color: #333; }
+.type-rock     { background-color: #B6A136; color: white; text-shadow: 1px 1px 1px rgba(0,0,0,0.5); }
+.type-ghost    { background-color: #735797; color: white; text-shadow: 1px 1px 1px rgba(0,0,0,0.5); }
+.type-dragon   { background-color: #6F35FC; color: white; text-shadow: 1px 1px 1px rgba(0,0,0,0.5); }
+.type-dark     { background-color: #705746; color: white; text-shadow: 1px 1px 1px rgba(0,0,0,0.5); }
+.type-steel    { background-color: #B7B7CE; color: #333; }
+.type-fairy    { background-color: #D685AD; color: #333; }

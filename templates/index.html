@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="es" data-bs-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agente Inteligente | Evaluador Pokémon</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="bg-body-tertiary">
+
+    <nav class="navbar navbar-expand-lg bg-body shadow-sm mb-4">
+        <div class="container">
+            <a class="navbar-brand fw-bold text-primary" href="#">
+                <i class="bi bi-robot me-2"></i>PokéAgent IA
+            </a>
+            <button class="btn btn-outline-secondary rounded-circle" id="theme-toggle" title="Cambiar Tema">
+                <i class="bi bi-moon-stars-fill" id="theme-icon"></i>
+            </button>
+        </div>
+    </nav>
+
+    <div class="container pb-5">
+        <div class="text-center mb-5">
+            <h1 class="fw-bold">Evaluador Lógico de Equipos</h1>
+            <p class="text-muted">Motor de Inferencia adaptado con Modificadores de Habilidad</p>
+        </div>
+        
+        <div class="row g-4">
+            <div class="col-12 col-lg-4">
+                <div class="card hover-card border-0 shadow-sm bg-body rounded-4">
+                    <div class="card-body p-4">
+                        <h5 class="card-title fw-bold mb-3 border-bottom pb-2">
+                            <i class="bi bi-list-ol me-2"></i>Tu Equipo
+                        </h5>
+                        <form method="POST" id="poke-form">
+                            <datalist id="pokeList"></datalist>
+
+                            {% for i in range(1, 7) %}
+                            <div class="mb-3 p-3 border rounded-3 bg-body-tertiary">
+                                <label class="form-label small fw-semibold text-muted">Compañero {{i}}:</label>
+                                
+                                <div class="input-group mb-2">
+                                    <span class="input-group-text bg-body-secondary border-end-0">
+                                        <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png" width="16" alt="ball">
+                                    </span>
+                                    <input type="text" 
+                                           class="form-control border-start-0 ps-0 poke-input" 
+                                           name="poke{{i}}" 
+                                           id="poke{{i}}"
+                                           list="pokeList" 
+                                           placeholder="Buscar Pokémon..." 
+                                           autocomplete="off"
+                                           value="{{ equipo[i-1] if equipo else '' }}"
+                                           data-saved-ability="{{ habilidades_seleccionadas[i-1] if habilidades_seleccionadas else '' }}"
+                                           required>
+                                </div>
+
+                                <select class="form-select form-select-sm text-muted ability-select" name="ability{{i}}" id="ability{{i}}" onchange="actualizarDescHabilidad('{{i}}')">
+                                    <option value="">Selecciona Pokémon primero...</option>
+                                </select>
+                                <small id="desc-ability{{i}}" class="text-muted d-block mt-1 fst-italic" style="font-size: 0.7rem;"></small>
+                            </div>
+                            {% endfor %}
+                            
+                            <button type="submit" class="btn btn-primary w-100 fw-bold mt-2 py-2 rounded-3" id="submit-btn">
+                                <i class="bi bi-cpu me-2"></i>Analizar Sinergía
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-lg-8">
+                {% if dictamen %}
+                
+                <div class="alert alert-{{ dictamen.clase }} shadow-sm border-0 rounded-4 p-4 mb-4 d-flex align-items-center" role="alert">
+                    <div class="me-4 fs-1">
+                        {% if dictamen.estado == 'COMPETITIVO' %}<i class="bi bi-trophy-fill text-success"></i>
+                        {% elif dictamen.estado == 'DESEQUILIBRADO' %}<i class="bi bi-exclamation-triangle-fill text-danger"></i>
+                        {% elif dictamen.estado == 'EQUILIBRADO' %}<i class="bi bi-shield-check text-warning"></i>
+                        {% else %}<i class="bi bi-question-circle text-secondary"></i>{% endif %}
+                    </div>
+                    <div>
+                        <h4 class="alert-heading fw-bold mb-1">Dictamen: {{ dictamen.estado }}</h4>
+                        <p class="mb-0 text-opacity-75">{{ dictamen.motivo }}</p>
+                    </div>
+                </div>
+                
+                <div class="card hover-card border-0 shadow-sm bg-body rounded-4 mb-4">
+                    <div class="card-body p-4">
+                        <h5 class="fw-bold mb-4"><i class="bi bi-database-check me-2"></i>Hechos Inferidos (Lógica)</h5>
+                        <div class="row g-3 text-center">
+                            
+                            <div class="col-6 col-md-3">
+                                <div class="p-3 border rounded-3 bg-body-tertiary h-100 d-flex flex-column">
+                                    <span class="d-block text-body small fw-bold mb-1">Debilidades (D)</span>
+                                    <small class="text-muted mb-2 d-block" style="font-size: 0.65rem;">¿Hay ≥ 3 débiles al mismo tipo?</small>
+                                    <div class="mt-auto">
+                                        {% if hechos.D %}
+                                            <span class="badge bg-danger w-100 py-2 shadow-sm"><i class="bi bi-x-circle-fill me-1"></i> Verdadero</span>
+                                        {% else %}
+                                            <span class="badge bg-success w-100 py-2 shadow-sm"><i class="bi bi-check-circle-fill me-1"></i> Falso</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="col-6 col-md-3">
+                                <div class="p-3 border rounded-3 bg-body-tertiary h-100 d-flex flex-column">
+                                    <span class="d-block text-body small fw-bold mb-1">Cobertura (C)</span>
+                                    <small class="text-muted mb-2 d-block" style="font-size: 0.65rem;">¿Diversidad ofensiva óptima?</small>
+                                    <div class="mt-auto">
+                                        {% if hechos.C %}
+                                            <span class="badge bg-success w-100 py-2 shadow-sm"><i class="bi bi-check-circle-fill me-1"></i> Verdadero</span>
+                                        {% else %}
+                                            <span class="badge bg-danger w-100 py-2 shadow-sm"><i class="bi bi-x-circle-fill me-1"></i> Falso</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="col-6 col-md-3">
+                                <div class="p-3 border rounded-3 bg-body-tertiary h-100 d-flex flex-column">
+                                    <span class="d-block text-body small fw-bold mb-1">Estadísticas (S)</span>
+                                    <small class="text-muted mb-2 d-block" style="font-size: 0.65rem;">¿Promedio BST ≥ 480?</small>
+                                    <div class="mt-auto">
+                                        {% if hechos.S %}
+                                            <span class="badge bg-success w-100 py-2 shadow-sm"><i class="bi bi-check-circle-fill me-1"></i> Verdadero</span>
+                                        {% else %}
+                                            <span class="badge bg-danger w-100 py-2 shadow-sm"><i class="bi bi-x-circle-fill me-1"></i> Falso</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="col-6 col-md-3">
+                                <div class="p-3 border rounded-3 bg-body-tertiary h-100 d-flex flex-column">
+                                    <span class="d-block text-body small fw-bold mb-1">Roles (R)</span>
+                                    <small class="text-muted mb-2 d-block" style="font-size: 0.65rem;">¿Hay tanque y atacante rápido?</small>
+                                    <div class="mt-auto">
+                                        {% if hechos.R %}
+                                            <span class="badge bg-success w-100 py-2 shadow-sm"><i class="bi bi-check-circle-fill me-1"></i> Verdadero</span>
+                                        {% else %}
+                                            <span class="badge bg-danger w-100 py-2 shadow-sm"><i class="bi bi-x-circle-fill me-1"></i> Falso</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+                
+                {% if matriz %}
+                <div class="card hover-card border-0 shadow-sm bg-body rounded-4 overflow-hidden">
+                    <div class="card-body p-0">
+                        <div class="p-3 border-bottom bg-body-tertiary">
+                            <h5 class="fw-bold mb-0 text-center"><i class="bi bi-grid-3x3 me-2"></i>Matriz de Defensas</h5>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-sm text-center align-middle mb-0 m-0" style="font-size: 0.85rem;">
+                                <thead class="bg-body-secondary align-middle text-center border-bottom">
+                                    <tr>
+                                        <th scope="col" class="py-3 fw-bold border-end" style="min-width: 90px;">Ataque ↓</th>
+                                        
+                                        {% for p in pokes %}
+                                        <th scope="col" class="py-2 px-1 border-end" style="min-width: 85px;">
+                                            <img src="{{ p.sprite }}" width="55" alt="{{ p.nombre }}" class="img-fluid mb-1" style="object-fit: contain;">
+                                            
+                                            <div class="d-flex justify-content-center gap-1 mb-1">
+                                                {% for tipo in p.tipos %}
+                                                    <span class="badge type-{{ tipo | lower }} shadow-sm border border-black border-opacity-10" 
+                                                          style="font-size: 0.55rem; padding: 0.25em 0.4em; letter-spacing: 0.5px;">
+                                                        {{ tipo | upper }}
+                                                    </span>
+                                                {% endfor %}
+                                            </div>
+                                            
+                                            <span class="small fw-semibold text-body d-block" style="line-height: 1;">{{ p.nombre | capitalize }}</span>
+                                            
+                                            <span class="badge bg-secondary opacity-75 mt-1" 
+                                                  style="font-size: 0.65rem; cursor: help;"
+                                                  data-bs-toggle="tooltip" 
+                                                  data-bs-placement="bottom" 
+                                                  data-bs-title="{{ p.habilidad_desc }}">
+                                                {{ p.habilidad_nombre_es }}
+                                            </span>
+                                        </th>
+                                        {% endfor %}
+                                        
+                                        <th scope="col" class="fw-bold border-end" style="color: #dc3545; min-width: 65px;">Débil</th>
+                                        <th scope="col" class="fw-bold" style="color: #0a9b7b; min-width: 75px;">Resist</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for fila in matriz %}
+                                    <tr>
+                                        <th scope="row" class="py-2 align-middle border-end">
+                                            <span class="badge type-badge type-{{ fila.tipo_ataque | lower }}">
+                                                {{ fila.tipo_ataque }}
+                                            </span>
+                                        </th>
+                                        
+                                        {% for mult in fila.multiplicadores %}
+                                            {% if mult > 1 %}
+                                                <td class="cell-weak">{{ mult | int }}x</td>
+                                            {% elif mult == 0.5 %}
+                                                <td class="cell-resist">½</td>
+                                            {% elif mult == 0.25 %}
+                                                <td class="cell-resist">¼</td>
+                                            {% elif mult == 0 %}
+                                                <td class="cell-immune">0</td>
+                                            {% else %}
+                                                <td class="text-muted opacity-25">-</td>
+                                            {% endif %}
+                                        {% endfor %}
+                                        
+                                        <td class="{% if fila.total_debil > 0 %}bg-danger text-white{% else %}text-muted{% endif %} fw-bold">
+                                            {{ fila.total_debil if fila.total_debil > 0 else '' }}
+                                        </td>
+                                        <td class="{% if fila.total_resist > 0 %}bg-success text-white{% else %}text-muted{% endif %} fw-bold">
+                                            {{ fila.total_resist if fila.total_resist > 0 else '' }}
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+                
+                {% else %}
+                <div class="h-100 d-flex flex-column align-items-center justify-content-center border-0 rounded-4 bg-body shadow-sm p-5 text-center">
+                    <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-radar.png" width="80" class="mb-3 opacity-50" alt="Radar">
+                    <h4 class="fw-bold text-muted">A la espera de datos</h4>
+                    <p class="text-muted mb-0">Selecciona tu equipo y sus habilidades para iniciar el proceso de encadenamiento hacia adelante.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            // Tooltips
+            const tooltipTriggerList = document.querySelectorAll('[data-bs-toggle="tooltip"]');
+            const tooltipList = [...tooltipTriggerList].map(tooltipTriggerEl => new bootstrap.Tooltip(tooltipTriggerEl));
+
+            // MODO OSCURO
+            const toggleBtn = document.getElementById('theme-toggle');
+            const themeIcon = document.getElementById('theme-icon');
+            const htmlElement = document.documentElement;
+            
+            const savedTheme = localStorage.getItem('poke-theme') || 'light';
+            htmlElement.setAttribute('data-bs-theme', savedTheme);
+            updateIcon(savedTheme);
+
+            toggleBtn.addEventListener('click', () => {
+                const newTheme = htmlElement.getAttribute('data-bs-theme') === 'light' ? 'dark' : 'light';
+                htmlElement.setAttribute('data-bs-theme', newTheme);
+                localStorage.setItem('poke-theme', newTheme);
+                updateIcon(newTheme);
+            });
+
+            function updateIcon(theme) {
+                if(theme === 'dark') {
+                    themeIcon.classList.replace('bi-moon-stars-fill', 'bi-sun-fill');
+                    themeIcon.classList.add('text-warning');
+                } else {
+                    themeIcon.classList.replace('bi-sun-fill', 'bi-moon-stars-fill');
+                    themeIcon.classList.remove('text-warning');
+                }
+            }
+
+            // AUTOCOMPLETADO
+            const url = "https://pokeapi.co/api/v2/pokemon?limit=1500";
+            const datalist = document.getElementById("pokeList");
+
+            fetch(url).then(r => r.json()).then(data => {
+                data.results.forEach(p => {
+                    let opt = document.createElement("option");
+                    opt.value = p.name.charAt(0).toUpperCase() + p.name.slice(1);
+                    datalist.appendChild(opt);
+                });
+            });
+
+            // CARGA DE HABILIDADES
+            async function loadAbilities(inputElement) {
+                const pokeName = inputElement.value.toLowerCase().trim();
+                const index = inputElement.id.replace('poke', '');
+                const abilitySelect = document.getElementById(`ability${index}`);
+                const savedAbility = inputElement.getAttribute('data-saved-ability');
+                const descLabel = document.getElementById(`desc-ability${index}`);
+
+                if (!pokeName) {
+                    abilitySelect.innerHTML = '<option value="">Selecciona Pokémon primero...</option>';
+                    descLabel.textContent = '';
+                    return;
+                }
+
+                abilitySelect.innerHTML = '<option value="">Cargando habilidades...</option>';
+                descLabel.textContent = '';
+                
+                try {
+                    const res = await fetch(`https://pokeapi.co/api/v2/pokemon/${pokeName}`);
+                    if (!res.ok) throw new Error();
+                    const data = await res.json();
+
+                    abilitySelect.innerHTML = '';
+                    
+                    for (let a of data.abilities) {
+                        const englishName = a.ability.name;
+                        
+                        const abRes = await fetch(a.ability.url);
+                        const abData = await abRes.json();
+                        
+                        const spanishObj = abData.names.find(n => n.language.name === 'es');
+                        const displayName = spanishObj ? spanishObj.name : englishName.replace(/-/g, ' ');
+
+                        const flavorObj = abData.flavor_text_entries.find(f => f.language.name === 'es');
+                        const description = flavorObj ? flavorObj.flavor_text.replace(/\n/g, ' ').replace(/\f/g, ' ') : 'Descripción no disponible.';
+
+                        const opt = document.createElement('option');
+                        opt.value = englishName; 
+                        opt.textContent = displayName + (a.is_hidden ? " (Oculta)" : ""); 
+                        opt.setAttribute('data-desc', description); 
+                        
+                        if (savedAbility === englishName) {
+                            opt.selected = true;
+                        }
+                        abilitySelect.appendChild(opt);
+                    }
+                    actualizarDescHabilidad(index);
+
+                } catch (e) {
+                    abilitySelect.innerHTML = '<option value="">Sin habilidades encontradas</option>';
+                }
+            }
+
+            document.querySelectorAll('.poke-input').forEach(input => {
+                if (input.value) loadAbilities(input);
+                input.addEventListener('blur', () => loadAbilities(input));
+                input.addEventListener('change', () => loadAbilities(input));
+            });
+
+            const form = document.getElementById('poke-form');
+            if(form) {
+                form.addEventListener('submit', function() {
+                    const btn = document.getElementById('submit-btn');
+                    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Evaluando...';
+                    btn.classList.add('disabled');
+                });
+            }
+        });
+
+        function actualizarDescHabilidad(index) {
+            const select = document.getElementById(`ability${index}`);
+            const descLabel = document.getElementById(`desc-ability${index}`);
+            const selectedOpt = select.options[select.selectedIndex];
+            
+            if (selectedOpt && selectedOpt.hasAttribute('data-desc')) {
+                descLabel.textContent = selectedOpt.getAttribute('data-desc');
+            } else {
+                descLabel.textContent = '';
+            }
+        }
+    </script>
+</body>
+</html>
